@@ -11,6 +11,8 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"path/filepath"
+	"strconv"
 	"strings"
 	"syscall"
 	"unsafe"
@@ -49,6 +51,53 @@ type cacheKey struct {
 
 var cacheData = map[cacheKey][]byte{}
 
+// DetectSmBus returns the i2c bus with the most SPD EEPROMs attached.
+func DetectSmBus() (string, error) {
+	const sysfs = "/sys/bus/i2c/devices"
+
+	entries, err := os.ReadDir(sysfs)
+	if err != nil {
+		return "", err
+	}
+
+	counts := map[string]int{}
+	for _, entry := range entries {
+		parts := strings.SplitN(entry.Name(), "-", 2)
+		if len(parts) != 2 || len(parts[1]) != 4 {
+			continue
+		}
+
+		address, err := strconv.ParseUint(parts[1], 16, 16)
+		if err != nil || address < 0x50 || address > 0x57 {
+			continue
+		}
+
+		name, err := os.ReadFile(filepath.Join(sysfs, entry.Name(), "name"))
+		if err != nil {
+			continue
+		}
+
+		switch strings.TrimSpace(string(name)) {
+		case "spd5118", "ee1004":
+			counts["i2c-"+parts[0]]++
+		}
+	}
+
+	best := ""
+	bestCount := 0
+	for bus, count := range counts {
+		if count > bestCount || (count == bestCount && (best == "" || bus < best)) {
+			best = bus
+			bestCount = count
+		}
+	}
+
+	if best == "" {
+		return "", errors.New("no SPD EEPROM found")
+	}
+	return best, nil
+}
+
 // GetSmBus will return selected SMBus
 func GetSmBus() (*SmBus, error) {
 	var devices []string
@@ -71,8 +120,18 @@ func GetSmBus() (*SmBus, error) {
 		return nil, errors.New("no devices")
 	}
 
+	target := config.GetConfig().MemorySmBus
+	if target == "" || strings.EqualFold(target, "auto") {
+		target, err = DetectSmBus()
+		if err != nil {
+			logger.Log(logger.Fields{"error": err}).Warn("Unable to detect SMBus")
+			return nil, err
+		}
+		logger.Log(logger.Fields{"device": target}).Info("Detected SMBus")
+	}
+
 	for _, device := range devices {
-		if device == config.GetConfig().MemorySmBus {
+		if device == target {
 			dev := fmt.Sprintf("%s%s", dir, device)
 			f, err := Open(dev)
 			if err != nil {

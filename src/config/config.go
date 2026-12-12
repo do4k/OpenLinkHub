@@ -150,7 +150,7 @@ func upgradeFile(cfg string) {
 			Frontend:                  true,
 			Metrics:                   false,
 			Memory:                    false,
-			MemorySmBus:               "i2c-0",
+			MemorySmBus:               "auto",
 			MemoryType:                5,
 			Exclude:                   make([]uint16, 0),
 			MemorySku:                 "",

@@ -1,5 +1,12 @@
 ## Memory Configuration
 
+For Corsair modules, `./autodetect-setup.sh` detects the DDR generation, SKU and
+SMBus, updates `config.json` and installs the required udev rule.
+
+If you prefer to configure it manually, set `"memorySmBus": "auto"` and
+OpenLinkHub will select the i2c bus with the most SPD EEPROMs. The udev rule is
+still required because the daemon cannot read the bus without permission.
+
 ### Install i2c-tools
 ```bash
 # Fedora

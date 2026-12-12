@@ -143,7 +143,15 @@ sudo systemctl start OpenLinkHub.service
 xdg-open http://127.0.0.1:27003
 ```
 
-### 6. Configuration
+### 6. Automatic memory setup
+For Corsair DDR4/DDR5 modules, the helper detects the DDR generation, memory SKU and SMBus, updates `config.json`, and installs the required udev rule:
+```bash
+chmod +x autodetect-setup.sh
+sudo ./autodetect-setup.sh
+```
+Use `--dry-run` to inspect the detected values without changing anything. A Lighting Node CORE fan bank still needs a one-time LED type/count selection in the WebUI because the hub cannot detect the connected fan model.
+
+### 7. Configuration
 `/opt/OpenLinkHub/config.json`
 ```json
 {
@@ -156,7 +164,7 @@ xdg-open http://127.0.0.1:27003
   "metrics": true,
   "resumeDelay": 15000,
   "memory": false,
-  "memorySmBus": "i2c-0",
+  "memorySmBus": "auto",
   "memoryType": 4,
   "exclude": [],
   "decodeMemorySku": true,
@@ -188,7 +196,7 @@ xdg-open http://127.0.0.1:27003
 - metrics: enable or disable Prometheus metrics
 - resumeDelay: amount of time in milliseconds for the program to reinitialize all devices after sleep / resume
 - memory: Enable overview / control over the memory
-- memorySmBus: i2c smbus sensor id
+- memorySmBus: i2c smbus sensor id, or `auto` to detect the bus with the most SPD EEPROMs
 - memoryType: 4 for DDR4, 5 for DDR5
 - exclude: list of device IDs in uint16 format to exclude from program control
 - decodeMemorySku: set to false to manually define `memorySku` value.
